@@ -8,6 +8,14 @@ const openai = new OpenAI({
 
 export async function POST(request: Request) {
   try {
+    // Validate API key exists
+    if (!process.env.OPENAI_API_KEY) {
+      return NextResponse.json(
+        { error: 'OpenAI API key not configured' },
+        { status: 500 }
+      );
+    }
+
     const { prompt } = await request.json();
     
     if (!prompt) {
@@ -33,6 +41,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ response });
   } catch (error: any) {
     console.error('OpenAI API Error:', error);
-    return NextResponse.json({ error: error.message || 'Failed to process request' }, { status: 500 });
+    
+    // Return detailed error info
+    const errorMessage = error?.message || 'Failed to process request';
+    const status = error?.status || 500;
+    
+    return NextResponse.json(
+      { error: errorMessage },
+      { status }
+    );
   }
 }

@@ -1,18 +1,21 @@
 // File: app/groups/[groupId]/page.tsx
 'use client';
 import { useState, useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import SummaryCards from '@/components/SummaryCards';
 
-type Props = { params: { groupId: string } };
-
-export default function GroupPage({ params }: Props) {
-  const { groupId } = params;
+export default function GroupPage() {
+  const params = useParams<{ groupId?: string }>();
+  const groupId = params?.groupId;
   const [groupName, setGroupName] = useState('');
   const [editing, setEditing] = useState(false);
   const [newName, setNewName] = useState('');
+
+  if (typeof groupId !== 'string') {
+    return <p className="text-gray-500">Loading…</p>;
+  }
 
   useEffect(() => {
     async function fetchGroup() {
@@ -80,11 +83,11 @@ export default function GroupPage({ params }: Props) {
 
       {/* Navigation tabs for Participants and Expenses */}
       <nav className="mt-6 space-x-4">
-        <Link href={`/groups/${groupId}/participants`}>
-          <a className="text-blue-500">Participants</a>
+        <Link href={`/groups/${groupId}/participants`} className="text-blue-500">
+          Participants
         </Link>
-        <Link href={`/groups/${groupId}/expenses`}>
-          <a className="text-blue-500">Expenses</a>
+        <Link href={`/groups/${groupId}/expenses`} className="text-blue-500">
+          Expenses
         </Link>
       </nav>
     </div>

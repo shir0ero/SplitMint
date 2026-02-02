@@ -7,6 +7,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(
+    "Don't have an account? Sign up first. If you just registered, check your email to confirm before logging in."
+  );
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,6 +25,7 @@ export default function LoginPage() {
   return (
     <div className="max-w-md mx-auto mt-10">
       <h1 className="text-2xl font-bold mb-4">Login</h1>
+      {info && <p className="text-sm text-gray-600 mb-2">{info}</p>}
       {error && <p className="text-red-600 mb-2">{error}</p>}
       <form onSubmit={handleLogin} className="space-y-4">
         <input className="w-full p-2 border rounded" 
@@ -34,6 +38,12 @@ export default function LoginPage() {
           Sign In
         </button>
       </form>
+      <p className="text-sm text-gray-600 mt-4">
+        New here?{' '}
+        <a href="/auth/register" className="text-blue-600 hover:underline">
+          Create an account
+        </a>
+      </p>
     </div>
   );
 }

@@ -1,26 +1,37 @@
 // File: app/groups/[groupId]/expenses/new/page.tsx
 'use client';
 import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 
 type Participant = { id: string; name: string };
 
-export default function NewExpensePage({ params }: { params: { groupId: string } }) {
-  const { groupId } = params;
+export default function NewExpensePage() {
+  const params = useParams<{ groupId?: string }>();
+  const groupId = params?.groupId;
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState<number>(0);
+  const [amount, setAmount] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [payerId, setPayerId] = useState<string>('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  if (typeof groupId !== 'string') {
+    return <p className="text-gray-500">Loading…</p>;
+  }
+
   useEffect(() => {
     async function fetchParticipants() {
-      const { data } = await supabase
+      console.log('Fetching participants for group:', groupId);
+      const { data, error } = await supabase
         .from('participants')
         .select('id, name')
         .eq('group_id', groupId);
+      
+      console.log('Participants data:', data);
+      console.log('Participants error:', error);
+      
       if (data) {
         setParticipants(data);
         if (data.length > 0) {
@@ -28,20 +39,32 @@ export default function NewExpensePage({ params }: { params: { groupId: string }
           setSelectedIds(data.map((p: any) => p.id));
         }
       }
+      if (error) {
+        console.error('Failed to fetch participants:', error.message);
+        setError(`Failed to load participants: ${error.message}`);
+      }
     }
     fetchParticipants();
   }, [groupId]);
 
   const handleAddExpense = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description || amount <= 0 || !date) {
+    const amountNum = parseFloat(amount);
+    if (!description || amountNum <= 0 || !date || !payerId || selectedIds.length === 0) {
       setError('Fill all fields correctly');
       return;
     }
     // Insert expense
     const { data, error: expError } = await supabase
       .from('expenses')
-      .insert([{ group_id: groupId, description, amount, date, payer_id: payerId, split_type: 'equal' }])
+      .insert([{ 
+        group_id: groupId, 
+        description, 
+        amount: Math.round(amountNum * 100), // Convert to cents (INTEGER)
+        expense_date: date, 
+        payer_participant_id: payerId,
+        payer_user_id: null
+      }])
       .select('id')
       .single();
     if (expError || !data) {
@@ -50,7 +73,7 @@ export default function NewExpensePage({ params }: { params: { groupId: string }
     }
     const expenseId = data.id;
     // Equal split: each selected participant owes amount / n
-    const perPerson = +(amount / selectedIds.length).toFixed(2);
+    const perPerson = +(amountNum / selectedIds.length).toFixed(2);
     // Handle rounding: last person gets remainder
     let totalAssigned = 0;
     const splits = selectedIds.map((pid, idx) => {
@@ -58,7 +81,7 @@ export default function NewExpensePage({ params }: { params: { groupId: string }
       totalAssigned += perPerson;
       // For last participant, adjust for any rounding difference
       if (idx === selectedIds.length - 1) {
-        share = amount - totalAssigned + perPerson;
+        share = amountNum - totalAssigned + perPerson;
       }
       return { expense_id: expenseId, participant_id: pid, share_amount: share };
     });
@@ -81,7 +104,7 @@ export default function NewExpensePage({ params }: { params: { groupId: string }
         <input className="w-full p-2 border rounded"
                type="number" step="0.01" placeholder="Amount"
                value={amount}
-               onChange={e => setAmount(parseFloat(e.target.value))} required />
+               onChange={e => setAmount(e.target.value)} required />
 
         <input className="w-full p-2 border rounded"
                type="date"

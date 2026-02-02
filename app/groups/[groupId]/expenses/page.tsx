@@ -2,19 +2,25 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 
 type Expense = {
   id: string;
   description: string;
   amount: number;
-  date: string;
-  payer_id: string;
+  expense_date: string;
+  payer_participant_id: string;
 };
 
-export default function ExpensesPage({ params }: { params: { groupId: string } }) {
-  const { groupId } = params;
+export default function ExpensesPage() {
+  const params = useParams<{ groupId?: string }>();
+  const groupId = params?.groupId;
   const [expenses, setExpenses] = useState<Expense[]>([]);
+
+  if (typeof groupId !== 'string') {
+    return <p className="text-gray-500">Loading…</p>;
+  }
 
   useEffect(() => {
     async function fetchExpenses() {
@@ -22,7 +28,12 @@ export default function ExpensesPage({ params }: { params: { groupId: string } }
         .from('expenses')
         .select('*')
         .eq('group_id', groupId)
-        .order('date', { ascending: false });
+        .order('expense_date', { ascending: false });
+      
+      console.log('Fetching expenses for group:', groupId);
+      console.log('Expenses data:', data);
+      console.log('Expenses error:', error);
+      
       if (data) setExpenses(data);
     }
     fetchExpenses();
@@ -49,10 +60,10 @@ export default function ExpensesPage({ params }: { params: { groupId: string } }
               <div>
                 <p className="font-semibold">{exp.description}</p>
                 <p className="text-sm text-gray-600">
-                  {new Date(exp.date).toLocaleDateString()}
+                  {new Date(exp.expense_date).toLocaleDateString()}
                 </p>
               </div>
-              <div className="text-lg font-bold">${exp.amount.toFixed(2)}</div>
+              <div className="text-lg font-bold">${(exp.amount / 100).toFixed(2)}</div>
             </div>
             <div className="mt-2 flex justify-end space-x-2">
               <button onClick={() => deleteExpense(exp.id)} className="text-red-500">Delete</button>

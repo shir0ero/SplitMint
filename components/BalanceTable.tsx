@@ -1,7 +1,7 @@
 // File: components/BalanceTable.tsx
 'use client';
 import { useEffect, useState } from 'react';
-import { calculateBalances, settleBalances, ParticipantBalance } from '@/lib/balanceEngine';
+import { calculateBalances, settleBalances } from '@/lib/balanceEngine';
 import { supabase } from '@/lib/supabaseClient';
 
 type Settlement = { from: string; to: string; amount: number };

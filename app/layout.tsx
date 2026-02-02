@@ -15,13 +15,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
     });
-    supabase.auth.onAuthStateChange((event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       // Only redirect if not already on auth pages
-      if (!session && !pathname?.startsWith('/auth') && pathname !== '/') {
+      if (!session && pathname && !pathname.startsWith('/auth') && pathname !== '/') {
         window.location.href = '/auth/login';
       }
     });
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
   }, [pathname]);
 
   const handleLogout = async () => {
@@ -29,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   };
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -37,8 +40,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen bg-gray-50">
         <header className="bg-white shadow">
-          <nav className="max-w-4xl mx-auto p-4 flex justify-between">
-            <Link href="/groups" className="font-bold">SplitMint</Link>
+          <nav className="max-w-4xl mx-auto p-4 flex justify-between items-center">
+            <div className="flex gap-6">
+              <Link href="/groups" className="font-bold">SplitMint</Link>
+              {session && (
+                <Link href="/mintsense" className="text-blue-500 hover:text-blue-700">MintSense AI</Link>
+              )}
+            </div>
             {session ? (
               <button onClick={handleLogout} className="text-red-500">Logout</button>
             ) : (

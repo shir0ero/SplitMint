@@ -21,15 +21,17 @@ export default function MintSenseAIPage() {
         body: JSON.stringify({ prompt: input }),
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        throw new Error('Failed to get AI response');
+        throw new Error(data.error || 'Failed to get AI response');
       }
 
-      const data = await response.json();
       setOutput(data.response);
     } catch (err) {
-      setError('Failed to process request. Please try again.');
-      console.error(err);
+      const errorMsg = err instanceof Error ? err.message : 'Unknown error';
+      setError(`Error: ${errorMsg}`);
+      console.error('MintSense Error:', err);
     } finally {
       setLoading(false);
     }

@@ -8,6 +8,9 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(
+    'After signing up, check your email to confirm before logging in.'
+  );
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,6 +33,7 @@ export default function RegisterPage() {
   return (
     <div className="max-w-md mx-auto mt-10">
       <h1 className="text-2xl font-bold mb-4">Register</h1>
+      {info && <p className="text-sm text-gray-600 mb-2">{info}</p>}
       {error && <p className="text-red-600 mb-2">{error}</p>}
       <form onSubmit={handleRegister} className="space-y-4">
         <input className="w-full p-2 border rounded" 
@@ -45,6 +49,12 @@ export default function RegisterPage() {
           Sign Up
         </button>
       </form>
+      <p className="text-sm text-gray-600 mt-4">
+        Already have an account?{' '}
+        <a href="/auth/login" className="text-blue-600 hover:underline">
+          Sign in
+        </a>
+      </p>
     </div>
   );
 }
